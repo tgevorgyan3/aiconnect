@@ -1,0 +1,49 @@
+# PR #915 · Firefox wheel input
+
+Tested locally on Linux with Node 26.15.1 and Playwright 1.65.1. The baseline is [Kowshi1101’s candidate](https://github.com/Kowshi1101/aiconnect/commit/89471d5e30ceec811ef72aeb5262f276f164e914). The patch also passes git apply --check on GitHub’s merge tree 26c6543. The original PR head alone predates wheelOverChat.
+
+## Evidence
+
+The original Firefox run passed both positive controls and failed all four containment cases. In the long conversation, the event reached the intended element at scrollTop 0 with computed overscroll-behavior-y set to contain. The outer page moved from 453 to 153.
+
+A separate page had a 200px fixed scroller, 800px of content, and the document at scrollY 700. These are final document positions after one upward wheel input.
+
+| Input | auto | contain | none |
+| --- | ---: | ---: | ---: |
+| Chromium Playwright | 400 | 700 | 700 |
+| WebKit Playwright | 400 | 700 | 700 |
+| Firefox Playwright headless | 400 | 400 | 400 |
+| Firefox Playwright headed | 400 | 400 | 400 |
+| Firefox X11 headed | 562 | 700 | 700 |
+
+One X11 notch and a Playwright delta of -300 differ in magnitude. The comparison checks whether the parent moves. The result isolates the behavior to the input path in this setup. It does not establish a browser-wide defect.
+
+## Candidate and trade-offs
+
+The patch changes only the test and CI workflow. A dedicated Linux Xvfb display and xdotool drive Firefox for this file. An event check verifies that the intended element actually received a trusted upward wheel event. The original page position checks remain. No new skips or retries. The other engines retain Playwright input.
+
+Keep this file serial on its own display. Do not set AIC_XVFB_WHEEL on a personal desktop. The approach adds Linux dependencies and uses Firefox-specific coordinates. Local headless Firefox without the flag still exhibits the original failures.
+
+## Reproduction on a fresh Ubuntu checkout
+
+Use Node 26. Place the patch outside the checkout. Run from the repository root at 89471d5.
+
+    npm ci --ignore-scripts
+    npx playwright install --with-deps firefox chromium webkit
+    npm run build -w packages
+    npm run e2e -w @tensorpass/demo -- wheelOverChat --project=firefox --workers=1
+
+After the baseline, apply the patch and run the same six cases.
+
+    git apply ../firefox-wheel.patch
+    sudo apt-get install -y xdotool xvfb xauth
+    AIC_XVFB_WHEEL=1 xvfb-run -a -s "-screen 0 1600x1000x24" npm run e2e -w @tensorpass/demo -- wheelOverChat --project=firefox --workers=1
+    npm run e2e -w @tensorpass/demo -- wheelOverChat --project=webkit --project=chromium
+    npx tsc -p apps/demo
+    npx eslint apps/demo/e2e/wheelOverChat.e2e.ts
+
+The local harness reused a Vite server on port 4615 with separate trace directories. These results cover only the local wheel suite. No changes to paste or interrupted-order tests.
+
+## Local verification
+
+Firefox passed 6/6 with native input and 6/6 on the repeat under xvfb-run. Chromium and WebKit each passed 12/12 across two repetitions of the six scenarios. The reported WebKit failure did not reproduce. TypeScript and ESLint passed.
