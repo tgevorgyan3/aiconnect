@@ -52,4 +52,6 @@ Firefox passed 6/6 with native input and 6/6 on the repeat under xvfb-run. Chrom
 
 In [the first Linux CI run](https://github.com/tgevorgyan3/aiconnect/actions/runs/51850509563), Firefox and Chromium passed all six cases each. WebKit passed five. With an empty inline conversation the document stayed at scrollY 453 for the entire five-second assertion window. The unchanged case passed five consecutive local runs, so the cause remains uncertain.
 
-The updated patch checks for the inline element's expected overscroll-behavior-y: auto before testing propagation. WebKit also gets a rendering opportunity after the programmatic scroll and before hover. The test still sends one wheel input and requires the page to move. No retries or new skips. A passing run alone cannot establish that the timing issue is resolved.
+Waiting for paint in [headless WebKit](https://github.com/tgevorgyan3/aiconnect/actions/runs/51851833543) and switching to [headed WebKit GTK](https://github.com/tgevorgyan3/aiconnect/actions/runs/51852095092) both produced the same failure. The patch drops the extra frame wait.
+
+The current test checks for auto overscroll behavior in the inline cases that should scroll the document. A passive capture listener verifies delivery of a trusted upward wheel event to the intended box in all three engines. The original hover target and scroll assertions remain. The fork workflow runs WebKit headed under Xvfb. A single passing run cannot establish stability.
