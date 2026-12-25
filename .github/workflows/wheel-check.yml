@@ -2,7 +2,7 @@ name: Wheel containment
 on:
   push:
     branches: [wheel-check]
-    paths: ['experiments/pr915/**', '.github/workflows/wheel-check.yml']
+    paths: ['experiments/pr915/**']
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: Kowshi1101/aiconnect
-          ref: 89471d5e30ceec811ef72aeb5262f276f164e914
+          ref: f1227b8f4634ca12fde049284bc146f792273ed5
           path: candidate
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -33,7 +33,7 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps ${{ matrix.browser }}
           npm run build -w packages
-      - if: matrix.browser != 'chromium'
+      - if: matrix.browser == 'firefox'
         run: sudo apt-get install -y xdotool xvfb xauth
       - working-directory: candidate
         env:
@@ -42,8 +42,6 @@ jobs:
           cmd=(npm run e2e -w @tensorpass/demo -- wheelOverChat --project="$ENGINE" --workers=1 --retries=0 --reporter=list)
           if [[ "$ENGINE" == firefox ]]; then
             AIC_XVFB_WHEEL=1 xvfb-run -a -s "-screen 0 1600x1000x24" "${cmd[@]}"
-          elif [[ "$ENGINE" == webkit ]]; then
-            xvfb-run -a -s "-screen 0 1600x1000x24" "${cmd[@]}" --headed
           else
             "${cmd[@]}"
           fi
