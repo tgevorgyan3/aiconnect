@@ -1,0 +1,47 @@
+name: Wheel containment
+on:
+  push:
+    branches: [wheel-check]
+    paths: ['experiments/pr915/**', '.github/workflows/wheel-check.yml']
+permissions:
+  contents: read
+jobs:
+  wheel:
+    if: github.repository == 'tgevorgyan3/aiconnect'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, chromium, webkit]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Kowshi1101/aiconnect
+          ref: 89471d5e30ceec811ef72aeb5262f276f164e914
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '26'
+      - working-directory: candidate
+        run: |
+          git apply ../experiments/pr915/firefox-wheel.patch
+          npm ci --ignore-scripts
+          npx playwright install --with-deps ${{ matrix.browser }}
+          npm run build -w packages
+      - if: matrix.browser == 'firefox'
+        run: sudo apt-get install -y xdotool xvfb xauth
+      - working-directory: candidate
+        env:
+          ENGINE: ${{ matrix.browser }}
+        run: |
+          cmd=(npm run e2e -w @tensorpass/demo -- wheelOverChat --project="$ENGINE" --workers=1 --retries=0 --reporter=list)
+          if [[ "$ENGINE" == firefox ]]; then
+            AIC_XVFB_WHEEL=1 xvfb-run -a -s "-screen 0 1600x1000x24" "${cmd[@]}"
+          else
+            "${cmd[@]}"
+          fi
