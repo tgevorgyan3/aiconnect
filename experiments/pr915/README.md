@@ -1,6 +1,6 @@
-# PR #915 · Firefox wheel input
+# PR #915 · Cross-browser wheel input
 
-Tested locally on Linux with Node 26.15.1 and Playwright 1.65.1. The baseline is [Kowshi1101’s candidate](https://github.com/Kowshi1101/aiconnect/commit/89471d5e30ceec811ef72aeb5262f276f164e914). The patch also passes git apply --check on GitHub’s merge tree 26c6543. The original PR head alone predates wheelOverChat.
+Tested locally on Linux with Node 26.15.1 and Playwright 1.65.1. The baseline is [Kowshi1101’s candidate](https://github.com/Kowshi1101/aiconnect/commit/89471d5e30ceec811ef72aeb5262f276f164e914). The original Firefox patch also passes git apply --check on GitHub’s merge tree 26c6543. The original PR head alone predates wheelOverChat.
 
 ## Evidence
 
@@ -47,3 +47,9 @@ The local harness reused a Vite server on port 4615 with separate trace director
 ## Local verification
 
 Firefox passed 6/6 with native input and 6/6 on the repeat under xvfb-run. Chromium and WebKit each passed 12/12 across two repetitions of the six scenarios. The reported WebKit failure did not reproduce. TypeScript and ESLint passed.
+
+## WebKit follow-up
+
+In [the first Linux CI run](https://github.com/tgevorgyan3/aiconnect/actions/runs/51850509563), Firefox and Chromium passed all six cases each. WebKit passed five. With an empty inline conversation the document stayed at scrollY 453 for the entire five-second assertion window. The unchanged case passed five consecutive local runs, so the cause remains uncertain.
+
+The updated patch checks for the inline element's expected overscroll-behavior-y: auto before testing propagation. WebKit also gets a rendering opportunity after the programmatic scroll and before hover. The test still sends one wheel input and requires the page to move. No retries or new skips. A passing run alone cannot establish that the timing issue is resolved.

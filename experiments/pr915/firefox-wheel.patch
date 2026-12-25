@@ -19,7 +19,7 @@ index 28a3291..3c55790 100644
          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          with:
 diff --git a/apps/demo/e2e/wheelOverChat.e2e.ts b/apps/demo/e2e/wheelOverChat.e2e.ts
-index 1a794ce..ae0f40d 100644
+index 1a794ce..963a5f4 100644
 --- a/apps/demo/e2e/wheelOverChat.e2e.ts
 +++ b/apps/demo/e2e/wheelOverChat.e2e.ts
 @@ -4,9 +4,16 @@
@@ -39,7 +39,7 @@ index 1a794ce..ae0f40d 100644
  const LONG_TEXT = Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join('\n\n');
  
  async function playWallet(page: Page) {
-@@ -44,13 +51,42 @@ const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+@@ -44,17 +51,54 @@ const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
  
  const scrolls = (box: Locator) => box.evaluate((element) => element.scrollHeight > element.clientHeight);
  
@@ -71,6 +71,12 @@ index 1a794ce..ae0f40d 100644
  // Turns the wheel up over the box, the page at its bottom, and returns where the page was.
  async function wheelUpFromBottom(page: Page, box: Locator) {
    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
++  // Let WebKit paint the new scroll position before hit-testing the wheel target.
++  if (page.context().browser()?.browserType().name() === 'webkit') {
++    await page.evaluate(() => new Promise<void>((resolve) => {
++      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
++    }));
++  }
    await box.hover();
    const bottom = await scrollY(page);
    expect(bottom).toBeGreaterThan(0);
@@ -83,3 +89,9 @@ index 1a794ce..ae0f40d 100644
    return bottom;
  }
  
+ async function expectPageMoves(page: Page, box: Locator) {
++  // The inline chat updates data-scrolls asynchronously when its content changes.
++  await expect(box).toHaveCSS('overscroll-behavior-y', 'auto');
+   const bottom = await wheelUpFromBottom(page, box);
+   await expect.poll(() => scrollY(page), { message: 'the wheel moves the page up' }).toBeLessThan(bottom);
+ }
