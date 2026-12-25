@@ -56,4 +56,6 @@ Waiting for paint in [headless WebKit](https://github.com/tgevorgyan3/aiconnect/
 
 [Event diagnostics](https://github.com/tgevorgyan3/aiconnect/actions/runs/51852436672) confirmed WebKit delivered a trusted upward wheel event to the log even when the page stayed at 453. Chromium failed four extra event checks, so its original Playwright input and scroll checks are retained without using the passive listener as a delivery oracle.
 
-The current experiment targets the padding of the empty inline log in WebKit to isolate it from child controls. It preserves the original page position assertions and checks auto overscroll behavior in the propagation cases. Firefox and WebKit also verify trusted upward wheel delivery. The fork workflow runs WebKit headed under Xvfb. This experiment does not cover wheel input over every child of the empty state.
+[Targeting the log padding](https://github.com/tgevorgyan3/aiconnect/actions/runs/51852674039) also left the page at 453. The original hover location is restored.
+
+For WebKit pages starting at the top, the current experiment scrolls down in the page margin with a wheel input and verifies the document reaches the bottom before hovering. It then sends the original single upward input. This separates setup failures from failures over chat. Firefox and WebKit also check trusted upward event delivery. The fork runs WebKit headed under Xvfb.
