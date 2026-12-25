@@ -33,7 +33,7 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps ${{ matrix.browser }}
           npm run build -w packages
-      - if: matrix.browser == 'firefox'
+      - if: matrix.browser != 'chromium'
         run: sudo apt-get install -y xdotool xvfb xauth
       - working-directory: candidate
         env:
@@ -42,6 +42,8 @@ jobs:
           cmd=(npm run e2e -w @tensorpass/demo -- wheelOverChat --project="$ENGINE" --workers=1 --retries=0 --reporter=list)
           if [[ "$ENGINE" == firefox ]]; then
             AIC_XVFB_WHEEL=1 xvfb-run -a -s "-screen 0 1600x1000x24" "${cmd[@]}"
+          elif [[ "$ENGINE" == webkit ]]; then
+            xvfb-run -a -s "-screen 0 1600x1000x24" "${cmd[@]}" --headed
           else
             "${cmd[@]}"
           fi
