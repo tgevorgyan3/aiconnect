@@ -54,4 +54,6 @@ In [the first Linux CI run](https://github.com/tgevorgyan3/aiconnect/actions/run
 
 Waiting for paint in [headless WebKit](https://github.com/tgevorgyan3/aiconnect/actions/runs/51851833543) and switching to [headed WebKit GTK](https://github.com/tgevorgyan3/aiconnect/actions/runs/51852095092) both produced the same failure. The patch drops the extra frame wait.
 
-The current test checks for auto overscroll behavior in the inline cases that should scroll the document. A passive capture listener verifies delivery of a trusted upward wheel event to the intended box in all three engines. The original hover target and scroll assertions remain. The fork workflow runs WebKit headed under Xvfb. A single passing run cannot establish stability.
+[Event diagnostics](https://github.com/tgevorgyan3/aiconnect/actions/runs/51852436672) confirmed WebKit delivered a trusted upward wheel event to the log even when the page stayed at 453. Chromium failed four extra event checks, so its original Playwright input and scroll checks are retained without using the passive listener as a delivery oracle.
+
+The current experiment targets the padding of the empty inline log in WebKit to isolate it from child controls. It preserves the original page position assertions and checks auto overscroll behavior in the propagation cases. Firefox and WebKit also verify trusted upward wheel delivery. The fork workflow runs WebKit headed under Xvfb. This experiment does not cover wheel input over every child of the empty state.
